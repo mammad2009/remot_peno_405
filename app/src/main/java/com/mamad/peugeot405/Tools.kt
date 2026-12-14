@@ -90,13 +90,13 @@ class ToolsStore(private val ctx: Context) {
         return "F ${v[0]}°–${v[2]}°  R ${v[1]}°–${v[3]}°  mid ${v[4]}/${v[5]}"
     }
 
-    fun setChargeAlert(on: Boolean) {
+    fun updateChargeAlert(on: Boolean) {
         chargeAlert = on
         p.edit().putBoolean("chgAlert", on).apply()
         armed = true
     }
 
-    fun setAlertLevel(v: Int) {
+    fun updateAlertLevel(v: Int) {
         alertLevel = v
         p.edit().putInt("chgLevel", v).apply()
         armed = true
@@ -153,7 +153,7 @@ fun ToolsCard(vm: MainViewModel) {
     val shape = RoundedCornerShape(22.dp)
     val tools = vm.tools
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        tools.setChargeAlert(ok || tools.hasNotifPermission())
+        tools.updateChargeAlert(ok || tools.hasNotifPermission())
     }
     var presetMsg by androidx.compose.runtime.remember { mutableStateOf("") }
 
@@ -226,13 +226,13 @@ fun ToolsCard(vm: MainViewModel) {
                 if (tools.chargeAlert) tr("🔔 روشن", "🔔 On") else tr("🔕 خاموش", "🔕 Off"),
                 active = tools.chargeAlert
             ) {
-                if (tools.chargeAlert) tools.setChargeAlert(false)
-                else if (tools.hasNotifPermission()) tools.setChargeAlert(true)
+                if (tools.chargeAlert) tools.updateChargeAlert(false)
+                else if (tools.hasNotifPermission()) tools.updateChargeAlert(true)
                 else if (Build.VERSION.SDK_INT >= 33) permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
-            ToolChip("−") { tools.setAlertLevel((tools.alertLevel - 5).coerceAtLeast(10)) }
+            ToolChip("−") { tools.updateAlertLevel((tools.alertLevel - 5).coerceAtLeast(10)) }
             Text(tr("زیر ${tools.alertLevel}٪", "below ${tools.alertLevel}%"), color = Silver, fontSize = 13.sp)
-            ToolChip("+") { tools.setAlertLevel((tools.alertLevel + 5).coerceAtMost(50)) }
+            ToolChip("+") { tools.updateAlertLevel((tools.alertLevel + 5).coerceAtMost(50)) }
         }
         Text(
             tr("وقتی برنامه باز و به ماکت وصله و باتری از حد بالا کمتر بشه اعلان میاد (نیاز به روشن بودن باتری تو منوی ماکت).",
