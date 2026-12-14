@@ -304,6 +304,20 @@ fun ConnectDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(S.wifiSteps, fontSize = 13.sp)
+                if (vm.canLockWifi) {
+                    val en = S.lang == "en"
+                    PillButton(
+                        (if (en) "🔒 Lock phone to the car's Wi-Fi: " else "🔒 قفل گوشی روی وای‌فای ماکت: ") +
+                            (if (vm.lockWifi) (if (en) "on" else "روشن") else (if (en) "off" else "خاموش")),
+                        Gold, vm.lockWifi, true, Modifier.fillMaxWidth(), 46.dp,
+                        onClick = { vm.changeLockWifi(!vm.lockWifi) }
+                    )
+                    Text(
+                        if (en) "On: the app joins «Peugeot405» by itself (Android asks once) and the phone won't hop to other Wi-Fi networks while connected. Mobile data stays on for other apps."
+                        else "روشن: برنامه خودش به «Peugeot405» وصل میشه (اندروید یک بار تایید میخواد) و تا وقتی وصلی گوشی به وای‌فای‌های دیگه نمیپره. اینترنت موبایل برای بقیه‌ی برنامه‌ها سر جاشه.",
+                        fontSize = 11.sp, color = Grey
+                    )
+                }
                 Text(
                     (if (vm.wifiReady) "\uD83D\uDFE2 " + S.wifiOn else "\uD83D\uDD34 " + S.wifiOffTxt),
                     fontSize = 13.sp, color = if (vm.wifiReady) Ok else Danger

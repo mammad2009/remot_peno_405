@@ -29,10 +29,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // مغز ماکت v33: وضعیت رابطه/نیازها/امتیاز ، لرزش و فرمان صوتی
     val brain = BrainState(app)
     val shake = ShakeDetector(app) { sendQuiet("#SHAKE\n") }
-    val voiceCmd = VoiceCmd(app) { w, said ->
-        brain.showNote("🎙 $said")
-        sendQuiet("#CMD:$w\n")
-    }
+    val voiceCmd = VoiceCmd(
+        app,
+        micBusy = { game.beat.active },                 // رقص با ضرب میکروفون رو گرفته ؛ فرمان صوتی صبر میکنه
+        onHeard = { said -> brain.showNote("🎙 $said") },
+        onCmd = { w, said ->
+            brain.showNote("🎙 $said ← $w")
+            sendQuiet("#CMD:$w\n")
+        }
+    )
 
     // شبیه‌ساز کد آردوینو؛ نوار ارتفاع و کج شدن آرم از روی آن می‌آید
     val sim = SketchSim()
@@ -74,6 +79,148 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var turnMode by mutableStateOf(0); private set     // 0 خاموش 1 راست 2 چپ 3 فلاشر 4 نوبتی 5 افکت
     var lightFx by mutableStateOf(0); private set
 
+    // v5.9: اگه خودت قطع نکردی و اتصال پرید ، برنامه خودش چند بار دوباره وصل میشه
+    var pingMs by mutableStateOf(-1); private set            // تاخیر رفت‌وبرگشت تا ماکت (میلی‌ثانیه) ؛ -1 = نامعلوم
+    private var pingSentAt = 0L
+
+    // ---- ابزارها (v5.9): ماکرو ، پریست سروو ، یادآور شارژ ----
+    val tools = ToolsStore(app)
+    var macroRunning by mutableStateOf(""); private set
+    private var macroJob: Job? = null
+
+    fun runMacro(m: Macro) {
+        if (!connected) { setStatus(St.NEED_CONNECT); return }
+        macroJob?.cancel()
+        macroRunning = m.id
+        macroJob = viewModelScope.launch {
+            try {
+                for (st in m.steps) { sendQuiet(st.send); delay(st.waitMs) }
+            } finally { macroRunning = "" }
+        }
+    }
+
+    fun stopMacro() {
+        macroJob?.cancel()
+        sendQuiet("#SLOW:S\n")
+        sendQuiet("0")
+    }
+
+    // ---- حالت شستشو (v5.9) ----
+    var washOn by mutableStateOf(false); private set
+    var washMood by mutableStateOf(-1); private set          // -1 = قاطی ، وگرنه شماره‌ی WASH_MOODS
+    var washLine by mutableStateOf(""); private set
+    private var washJob: Job? = null
+    private val washRecent = ArrayDeque<String>()
+
+    private fun washSay(l: WashLine) {
+        washLine = l.t
+        sendQuiet("#WS:${l.pose},${l.t}\n")
+    }
+
+    private fun washPick(list: List<WashLine>): WashLine {               // پنج جمله‌ی آخر تکرار نمیشن
+        val pool = list.filter { it.t !in washRecent }.ifEmpty { list }
+        val l = pool.random()
+        washRecent.addLast(l.t)
+        while (washRecent.size > 5) washRecent.removeFirst()
+        return l
+    }
+
+    private fun washBank(): List<WashLine> =
+        if (washMood in WASH_MOODS.indices) WASH_MOODS[washMood].lines else WASH_MOODS.flatMap { it.lines }
+
+    private suspend fun washAutoLoop() {
+        while (washOn && connected) {
+            delay(kotlin.random.Random.nextLong(8000L, 12000L))
+            if (washOn && connected) washSay(washPick(washBank()))
+        }
+    }
+
+    private fun washLaunch(block: suspend () -> Unit) {
+        washJob?.cancel()
+        washJob = viewModelScope.launch {
+            block()
+            washAutoLoop()
+        }
+    }
+
+    fun washStart(): Boolean {
+        if (!connected) { setStatus(St.NEED_CONNECT); return false }
+        washOn = true
+        washLine = ""
+        sendQuiet("#WASH:1\n")
+        washLaunch { delay(700); washSay(washPick(WASH_ENTER)) }
+        return true
+    }
+
+    fun washStop() {
+        if (!washOn) return
+        washOn = false
+        washJob?.cancel()
+        sendQuiet("#SLOW:S\n")
+        sendQuiet("0")
+        sendQuiet("#WASH:0\n")
+    }
+
+    fun washSetMood(i: Int) {
+        washMood = i
+        washLaunch { washSay(washPick(washBank())) }
+    }
+
+    fun washSlow(dir: Char, ms: Int) {
+        sendQuiet("#SLOW:$dir,$ms\n")
+        washLaunch { washSay(washPick(if (dir == 'U') WASH_UP else WASH_DOWN)) }
+    }
+
+    fun washStopNow() {
+        sendQuiet("#SLOW:S\n")
+        sendQuiet("0")
+        washLaunch { washSay(washPick(WASH_STOP)) }
+    }
+
+    fun washStock() {
+        sendQuiet("#STOCK\n")
+        washLaunch { washSay(WASH_STOCK.first()) }
+    }
+
+    fun washDone() {
+        sendQuiet("#STOCK\n")
+        washLaunch { washSay(WASH_DONE.first()) }
+    }
+
+    fun washDunk() = washLaunch {
+        for ((l, wait) in WASH_DUNK) { washSay(l); delay(wait) }
+    }
+
+    // خشک کردن: چند بار تکون خوردن (جهت وسط راه عوض میشه) ، جمله‌ها لرزشی
+    fun washDry() = washLaunch {
+        washSay(WashLine("خشکم کن!", 21)); delay(1800)
+        washSay(WashLine("لرز لرز لرز", 30))
+        repeat(4) {
+            sendQuiet("#SLOW:U,15\n"); delay(650)
+            sendQuiet("#SLOW:D,15\n"); delay(650)
+        }
+        sendQuiet("#SLOW:S\n")
+        washSay(WashLine("خشک شدم!", 7))
+    }
+
+    // پریست سرووها فقط روی گوشی ذخیره میشه ؛ رم ماکت مصرف نمیشه
+    fun savePreset(slot: Int): Boolean {
+        val ks = listOf("rf", "rb", "xf", "xb", "mf", "mb")
+        if (ks.any { !info.containsKey(it) }) return false
+        tools.savePreset(slot, ks.map { info[it] ?: 0 })
+        return true
+    }
+
+    fun applyPreset(slot: Int) {
+        val v = tools.preset(slot) ?: return
+        if (!connected) { setStatus(St.NEED_CONNECT); return }
+        applyServos(v[0], v[1], v[2], v[3], v[4], v[5])
+    }
+    private var wantConnected = false
+    private var reconnectJob: Job? = null
+    var lockWifi by mutableStateOf(bt.lockWifi); private set
+    val canLockWifi: Boolean get() = bt.canLock
+
     private var factoryScreen = false     // الان تب کارخانه باز است؟
     var foreground by mutableStateOf(true); private set   // برنامه جلوی چشم کاربر است؟
     private var readJob: Job? = null
@@ -103,9 +250,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             while (true) {
                 delay(4000)
-                if (connected) outbox.trySend("#PING\n")
+                if (connected) { pingSentAt = SystemClock.elapsedRealtime(); outbox.trySend("#PING\n") }
             }
         }
+        bt.onNetworkLost = { viewModelScope.launch { if (connected) lostConnection(St.IDLE) } }
         refreshNetwork()
     }
 
@@ -124,7 +272,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         game.leave()
         ctrlMode = 0
         info = emptyMap()
+        pingMs = -1
+        if (washOn) { washOn = false; washJob?.cancel() }
+        macroJob?.cancel()
         setStatus(why)
+        bt.disconnect()
+        scheduleReconnect()
+    }
+
+    // تلاش دوباره‌ی خودکار (فقط وقتی برنامه جلوی چشمه ؛ ۱٫۵ ، ۳ ، ۵ ، ۸ ثانیه ...)
+    private fun scheduleReconnect() {
+        if (!wantConnected || reconnectJob?.isActive == true) return
+        reconnectJob = viewModelScope.launch {
+            val waits = longArrayOf(1500, 3000, 5000, 8000, 8000, 12000, 12000, 15000)
+            var i = 0
+            while (wantConnected && !connected && i < waits.size) {
+                delay(waits[i])
+                if (!wantConnected || connected) break
+                if (!foreground) continue                  // برنامه پشت صحنه‌ست: صبر کن تا برگردی (شمارنده نمیره جلو)
+                if (!connecting) { doConnect(quiet = true); i++ }
+            }
+            if (wantConnected && !connected) setStatus(St.FAIL_NOCAR)
+        }
     }
 
     // ---------------- زبان ----------------
@@ -135,7 +304,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------- اتصال (وای‌فای) ----------------
     fun refreshNetwork() {
-        wifiReady = bt.hasWifi
+        wifiReady = bt.hasWifi || (bt.canLock && bt.lockWifi)   // با «قفل وای‌فای» لازم نیست از قبل دستی وصل باشی
+    }
+
+    fun changeLockWifi(on: Boolean) {
+        bt.lockWifi = on
+        lockWifi = on
+        if (!on) bt.releaseNetwork()
+        refreshNetwork()
     }
 
     private fun failStatus(e: Throwable) {
@@ -149,7 +325,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun connect() = viewModelScope.launch {
-        if (connecting) return@launch
+        wantConnected = true
+        doConnect(quiet = false)
+    }
+
+    private suspend fun doConnect(quiet: Boolean) {
+        if (connecting) return
         connecting = true
         setStatus(St.CONNECTING)
         bt.connect()
@@ -169,11 +350,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 brain.savedScore()?.let { outbox.trySend("#SCORE:$it\n") }   // ماکت امتیازها و رابطه رو «یادش میاد»
                 outbox.trySend("#HAB:" + brain.habLine() + "\n")            // عادت اومدن (ساعت‌های اتصال)
                 outbox.trySend("#BR:1\n")                   // گزارش‌های مغز (ST: S: V: AC:) رو بفرست
+                outbox.trySend("#DIAG\n")                   // دلیل آخرین ریست ماکت + حافظه (تشخیص ریست‌های ناخواسته)
             }
             .onFailure {
                 connected = false
                 refreshNetwork()
-                failStatus(it)
+                if (!quiet) failStatus(it)
             }
         connecting = false
     }
@@ -187,6 +369,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun disconnect() = viewModelScope.launch {
+        wantConnected = false
+        reconnectJob?.cancel()
         if (connected && (factoryActive || ctrlMode != 0)) {   // قبل از قطع شدن، ماکت را از کارخانه / بازی بیرون بیاور
             game.leave()
             if (ctrlMode != 0) bt.send("#MODE:0\n")
@@ -194,7 +378,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             delay(150)
         }
         readJob?.cancel()
-        bt.disconnect()
+        bt.disconnectAll()                         // سوکت + قفل وای‌فای ← گوشی به وای‌فای معمولی‌اش برمیگردد
         connected = false
         battery = null
         info = emptyMap()
@@ -215,9 +399,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun parseLine(line: String) {
+        if (line == "PONG") {
+            if (pingSentAt != 0L) {
+                val r = (SystemClock.elapsedRealtime() - pingSentAt).toInt()
+                pingSentAt = 0L
+                if (r in 0..5000) pingMs = r
+            }
+            return
+        }
         if (line.startsWith("ST:")) { brain.onStatus(line); return }
         if (line.startsWith("HB:")) { brain.onHab(line); return }
-        if (line.startsWith("S:")) { game.voice.speakText(line.substring(2), lang == "en"); return }
+        if (line.startsWith("DG:")) { brain.onDiag(line, lang == "en"); return }
+        if (line.startsWith("S:")) {
+            val txt = line.substring(2)
+            voiceCmd.pauseFor(1200L + txt.length * 110L)          // ماکت داره حرف میزنه ؛ فرمان صوتی صدای خودش رو نشنوه
+            game.voice.speakText(txt, lang == "en")
+            return
+        }
         if (line.startsWith("V:")) { line.substring(2).toIntOrNull()?.let { brain.buzz(it) }; return }
         if (line.startsWith("AC:")) {
             val i = line.substring(3).toIntOrNull() ?: return
@@ -233,6 +431,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         } else if (line.startsWith("BAT:")) {
             val v = line.substring(4).trim().toIntOrNull()
             battery = if (v == null || v < 0) null else v.coerceIn(0, 100)
+            tools.onBattery(battery)
         } else if (line.length > 3 && line[0] == 'I' && line[2] == ':') {
             val m = HashMap(info)
             for (part in line.substring(3).split(';')) {
@@ -368,6 +567,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun updateForeground(fg: Boolean) {
         foreground = fg
         syncFactory()
+        voiceCmd.setForeground(fg)                  // میکروفون فقط وقتی برنامه جلوی چشمه روشن میمونه
+        if (fg && wantConnected && !connected) scheduleReconnect()
     }
 
     private fun syncFactory() {
@@ -556,5 +757,5 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetDefaults() { store.reset(); commands = DEFAULT_COMMANDS }
 
-    override fun onCleared() { shake.stop(); voiceCmd.stop(); game.shutdown(); bt.disconnect() }
+    override fun onCleared() { wantConnected = false; shake.stop(); voiceCmd.stop(); game.shutdown(); bt.disconnectAll() }
 }

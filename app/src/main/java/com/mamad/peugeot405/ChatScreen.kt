@@ -126,7 +126,7 @@ private fun BrainCard(vm: MainViewModel) {
             )
         }
         PillButton(
-            if (vm.voiceCmd.on) tr("🎙 فرمان صوتی روشن است (لمس = خاموش)", "🎙 Voice commands on (tap to stop)") else tr("🎙 فرمان صوتی (سلام ، قفل ، برقص ، بخواب ...)", "🎙 Voice commands (Persian)"),
+            if (vm.voiceCmd.on) (if (vm.voiceCmd.listening) tr("🎙 دارم گوش میدم... (لمس = خاموش)", "🎙 Listening... (tap to stop)") else tr("🎙 فرمان صوتی روشن است (لمس = خاموش)", "🎙 Voice commands on (tap to stop)")) else tr("🎙 فرمان صوتی (سلام ، قفل ، برقص ، بخواب ...)", "🎙 Voice commands (Persian)"),
             Gold, vm.voiceCmd.on, true, Modifier.fillMaxWidth(), 48.dp,
             onClick = {
                 if (vm.voiceCmd.on) vm.voiceCmd.stop()
@@ -140,7 +140,14 @@ private fun BrainCard(vm: MainViewModel) {
             Violet, vm.shake.on, true, Modifier.fillMaxWidth(), 46.dp,
             onClick = { if (vm.shake.on) vm.shake.stop() else vm.shake.start() }
         )
-        if (vm.voiceCmd.err == "NA") Text(tr("تشخیص گفتار روی این گوشی نیست.", "Speech recognition isn't available."), color = Steel, fontSize = 11.5.sp)
+        when (vm.voiceCmd.err) {
+            "NA" -> Text(tr("تشخیص گفتار روی این گوشی نیست.", "Speech recognition isn't available."), color = Steel, fontSize = 11.5.sp)
+            "PERM" -> Text(tr("اجازه‌ی میکروفون داده نشده (تنظیمات گوشی ← برنامه‌ها ← 405 Control ← مجوزها).", "Microphone permission is off (Settings → Apps → 405 Control → Permissions)."), color = Steel, fontSize = 11.5.sp)
+            "NET" -> Text(tr("تشخیص گفتار فارسی به اینترنت نیاز داره (یا بسته‌ی فارسی آفلاین). اینترنت موبایل رو روشن کن یا در تنظیمات گوشی ← زبان ← تایپ صوتی ، فارسی رو آفلاین دانلود کن.", "Persian speech recognition needs internet (or the offline Persian pack). Turn on mobile data, or download Persian offline in the phone's voice-typing settings."), color = Gold, fontSize = 11.5.sp)
+            "LANG" -> Text(tr("سرویس تشخیص گفتار این گوشی فارسی رو پشتیبانی نمیکنه (برنامه‌ی Google رو به‌روز کن).", "This phone's speech service doesn't support Persian (update the Google app)."), color = Gold, fontSize = 11.5.sp)
+            "FAIL" -> Text(tr("میکروفون چند بار پشت‌سرهم خطا داد و خاموش شد. یه بار دوباره بزن.", "The microphone failed repeatedly and was turned off. Tap to try again."), color = Gold, fontSize = 11.5.sp)
+        }
+        if (vm.brain.diag.isNotEmpty()) Text(vm.brain.diag, color = Steel, fontSize = 11.sp, lineHeight = 16.sp)
         if (vm.brain.note.isNotEmpty()) Text(vm.brain.note, color = Silver, fontSize = 12.sp)
         Text(tr("پیش‌نمایش انیمیشن‌ها روی نمایشگر ماکت:", "Preview animations on the car's display:"), color = Steel, fontSize = 11.5.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -208,6 +215,8 @@ fun ChatScreen(vm: MainViewModel) {
         }
 
         BrainCard(vm)
+
+        ToolsCard(vm)                      // v5.9: ماکرو ، پریست سروو ، کیفیت اتصال ، یادآور شارژ ، لاگ ریست
 
         // ---------- ساعت و رمز مخفی ----------
         ChatCard {
