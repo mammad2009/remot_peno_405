@@ -43,42 +43,54 @@ class WashMood(val fa: String, val en: String, val lines: List<WashLine>)
 
 val WASH_MOODS = listOf(
     WashMood("🫧 کف", "🫧 Foam", listOf(
-        WashLine("اوه کف!", Pz.WOW), WashLine("قلقلکم میاد", Pz.LAUGH), WashLine("حمام کف عالیه", Pz.HAPPY),
-        WashLine("بوی صابون میاد", Pz.CUTE), WashLine("من برفی شدم", Pz.BIGHAPPY), WashLine("کف تو چشمم نره", Pz.SCARED),
-        WashLine("خیلی خوشم اومد", Pz.LOVE), WashLine("کف بیشتر بریز", Pz.EXCITED), WashLine("لباس کفی پوشیدم", Pz.SMUG)
+        WashLine("اوه کف!", Pz.WOW), WashLine("قلقلکم میاد", Pz.LAUGH), WashLine("شامپو بدنه؟ بوی گل میده", Pz.HAPPY),
+        WashLine("رنگ سفیدم برف شد", Pz.BIGHAPPY), WashLine("باربندم رو هم کف بزن", Pz.EXCITED),
+        WashLine("رینگ‌هام رو بیشتر بشور", Pz.SMUG), WashLine("شیشه‌هام ، بدون خط لطفا", Pz.SUSPECT),
+        WashLine("کف رو کاپوتم ، چه حس خوبی", Pz.LOVE), WashLine("واکس بعدش یادت نره", Pz.SMUG)
     )),
     WashMood("🤗 ناز", "🤗 Pets", listOf(
-        WashLine("نازم کن", Pz.CUTE), WashLine("آخیش", Pz.HAPPY), WashLine("همینجا خوبه", Pz.SHY),
-        WashLine("دستت درد نکنه", Pz.LOVE), WashLine("دوستت دارم", Pz.LOVE), WashLine("چه نرم", Pz.SHY),
-        WashLine("ناز شدم", Pz.HAPPY), WashLine("بیشتر نازم کن", Pz.CUTE), WashLine("ممنون که مراقبمی", Pz.LOVE)
+        WashLine("نازم کن", Pz.CUTE), WashLine("موتورم خرخر میکنه", Pz.LOVE), WashLine("دور آرام ۸۰۰ ، خرخر", Pz.SHY),
+        WashLine("دستت گرمه ، مثل دینام", Pz.HAPPY), WashLine("کاپوتم رو ناز کن", Pz.CUTE),
+        WashLine("با همین دستا منو ساختی", Pz.LOVE), WashLine("رفیق ، تو بهترینی", Pz.LOVE),
+        WashLine("شاسی‌م آروم شد", Pz.SHY), WashLine("دوستت دارم", Pz.LOVE)
     )),
     WashMood("🚿 آب", "🚿 Water", listOf(
-        WashLine("آب سرده!", Pz.SCARED), WashLine("وای دوش!", Pz.SURPRISED), WashLine("بارون اومد", Pz.WOW),
-        WashLine("آب تو گوشمه", Pz.CONFUSED), WashLine("پاک شدم", Pz.HAPPY), WashLine("نه نه آب نه", Pz.SCARED),
-        WashLine("خنک شدم", Pz.SMUG), WashLine("آب بازی عالیه", Pz.LAUGH)
+        WashLine("آب سرده!", Pz.SCARED), WashLine("برف‌پاک‌کنم خوشحاله", Pz.HAPPY), WashLine("اگزوزم رو آب نده!", Pz.SCARED),
+        WashLine("چشمام ضدآب نیستن!", Pz.SCARED), WashLine("فیلتر هوام خیس نشه", Pz.SUSPECT),
+        WashLine("شیشه‌شور فعال شد", Pz.FOCUS), WashLine("قطره‌ها رو کاپوت ، چه قشنگ", Pz.WOW),
+        WashLine("شسته شدم ، سبک شدم", Pz.HAPPY), WashLine("پاک شدم", Pz.HAPPY)
     )),
-    WashMood("🤖 مکانیکی", "🤖 Mechanical", listOf(
-        WashLine("شستشوی بدنه", Pz.FOCUS), WashLine("سنسورها ضدآب شد", Pz.FOCUS), WashLine("پمپ آماده است", Pz.FOCUS),
-        WashLine("تمیزی ۷۰ درصد", Pz.FOCUS), WashLine("تایرها بعدی", Pz.SUSPECT), WashLine("حذف گرد و خاک", Pz.FOCUS),
-        WashLine("سیستم ضدزنگ فعال", Pz.FOCUS), WashLine("فیلتر چشم تمیز", Pz.FOCUS), WashLine("در حال شستشو", Pz.FOCUS)
+    WashMood("🤖 تخصصی", "🤖 Technical", listOf(
+        WashLine("فشار پمپ ۸۰ بار نرمال", Pz.FOCUS), WashLine("دمای رادیاتور ۸۵ درجه", Pz.FOCUS),
+        WashLine("مهره‌ی چرخ‌ها سفت", Pz.FOCUS), WashLine("سیستم پنوماتیک فشار خوبه", Pz.FOCUS),
+        WashLine("انژکتورها خشک بمونن", Pz.SUSPECT), WashLine("شاسی خیس ، موتور خشک", Pz.FOCUS),
+        WashLine("تعلیق بالا پایین تست شد", Pz.FOCUS), WashLine("ضدیخ سالمه ، چک شد", Pz.FOCUS),
+        WashLine("دیفرانسیل حمام نمیخواد", Pz.SMUG)
     )),
     WashMood("☀️ خشک", "☀️ Drying", listOf(
-        WashLine("خشک شدم", Pz.HAPPY), WashLine("آفتاب خوبه", Pz.SMUG), WashLine("لرز لرز", Pz.DIZZY),
-        WashLine("دستمال کو؟", Pz.SUSPECT), WashLine("خشکم کن", Pz.CUTE), WashLine("تمیز تمیز", Pz.STAR),
-        WashLine("برق میزنم", Pz.STAR), WashLine("عطسه‌ام میاد", Pz.CONFUSED)
+        WashLine("فن رادیاتور روشن!", Pz.HAPPY), WashLine("خشک شدم ، برق میزنم", Pz.STAR),
+        WashLine("دستمال میکروفایبر کو؟", Pz.SUSPECT), WashLine("واکس نوبته رفیق", Pz.CUTE),
+        WashLine("آفتاب خوبه ، موتورم گرم", Pz.SMUG), WashLine("لرز لرز ، فن روشن", Pz.DIZZY),
+        WashLine("کاپوتم هنوز خیسه", Pz.CONFUSED)
+    )),
+    WashMood("🔧 شوخی", "🔧 Jokes", listOf(
+        WashLine("هزار و هشتصد سی‌سی جون", Pz.SMUG), WashLine("تسمه‌تایمم رو سفت کن", Pz.SUSPECT),
+        WashLine("من آب نمیخورم ، بنزین میخورم", Pz.SMUG), WashLine("پژو ۴۰۵ ، یه افسانه", Pz.STAR),
+        WashLine("ریست شدم؟ نه ، شوخی", Pz.LAUGH), WashLine("دنده‌عقب نمیرم ، فقط جلو", Pz.SMUG),
+        WashLine("کلاچم رو نصفه ول نکن", Pz.SCARED), WashLine("چراغ چکم روشنه ، عاشقم", Pz.LOVE)
     ))
 )
 
-val WASH_ENTER = listOf(WashLine("وقت حمامه!", Pz.BIGHAPPY), WashLine("آماده‌ی حمامم", Pz.HAPPY))
-val WASH_UP = listOf(WashLine("بلند میشم", Pz.RISE), WashLine("بالا بالا", Pz.EXCITED), WashLine("قد کشیدم", Pz.BIGHAPPY))
-val WASH_DOWN = listOf(WashLine("میشینم", Pz.LOWER), WashLine("پایین پایین", Pz.LOWER), WashLine("نشستم", Pz.SMUG))
+val WASH_ENTER = listOf(WashLine("وقت حمامه!", Pz.BIGHAPPY), WashLine("سیستم شستشو آماده", Pz.FOCUS))
+val WASH_UP = listOf(WashLine("بلند میشم", Pz.RISE), WashLine("جک‌ها فعال ، بالا!", Pz.EXCITED), WashLine("قد کشیدم", Pz.BIGHAPPY))
+val WASH_DOWN = listOf(WashLine("میشینم", Pz.LOWER), WashLine("جک‌ها آزاد ، پایین", Pz.LOWER), WashLine("نشستم ، افتاده‌ام", Pz.SMUG))
 val WASH_STOP = listOf(WashLine("وایسا!", Pz.SURPRISED), WashLine("ایست", Pz.FOCUS), WashLine("اوکی وایسادم", Pz.SMUG))
 val WASH_STOCK = listOf(WashLine("ارتفاع خودمه", Pz.HAPPY))
 val WASH_DONE = listOf(WashLine("تمیز شدم! برق میزنم", Pz.STAR))
 val WASH_DUNK = listOf(
-    WashLine("آب بالا اومد!", Pz.SCARED) to 2300L, WashLine("دارم غرق میشم", Pz.DIZZY) to 2700L,
-    WashLine("قلپ قلپ قلپ", Pz.SAD) to 2500L, WashLine("کمک!", Pz.SCARED) to 2300L,
-    WashLine("شوخی بود! خوبم", Pz.LAUGH) to 0L
+    WashLine("آب تا کف شاسی رسید!", Pz.SCARED) to 2400L, WashLine("اگزوزم قلپ قلپ میکنه", Pz.DIZZY) to 2700L,
+    WashLine("من ناو نیستم ، ماشینم!", Pz.SCARED) to 2500L, WashLine("کمک! کیلومترشمارم خیسه", Pz.SAD) to 2400L,
+    WashLine("شوخی بود ، ضدزنگم کردی", Pz.LAUGH) to 0L
 )
 
 @Composable
@@ -111,7 +123,7 @@ fun WashDialog(vm: MainViewModel, onClose: () -> Unit) {
                     }
                 }
             }
-            ToolChip(tr("🎲 قاطی", "🎲 Mix"), active = vm.washMood == -1, modifier = Modifier.fillMaxWidth()) { vm.washSetMood(-1) }
+            ToolChip(tr("🎲 قاطی (همه‌چی)", "🎲 Mix (everything)"), active = vm.washMood == -1, modifier = Modifier.fillMaxWidth()) { vm.washSetMood(-1) }
 
             Text(tr("سرووها (یک بار بزن ، خودش تا آخر میره)", "Servos (tap once, it goes all the way)"), color = Steel, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -125,13 +137,41 @@ fun WashDialog(vm: MainViewModel, onClose: () -> Unit) {
             ToolChip(tr("↕ ارتفاع فابریک", "↕ Stock height"), modifier = Modifier.fillMaxWidth()) { vm.washStock() }
             ToolChip(tr("🛑 توقف فوری", "🛑 Stop now"), Danger, modifier = Modifier.fillMaxWidth()) { vm.washStopNow() }
 
-            Text(tr("شیطنت‌ها", "Playful"), color = Steel, fontSize = 12.sp)
+            Text(tr("حرکت‌های بامزه (ماکت جک‌هاش رو حرکت میده)", "Cute moves (the car moves its suspension)"), color = Steel, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                ToolChip(tr("🌊 غرق شدن", "🌊 Drowning"), modifier = Modifier.weight(1f)) { vm.washDunk() }
-                ToolChip(tr("💨 خشک کردن", "💨 Dry shake"), modifier = Modifier.weight(1f)) { vm.washDry() }
+                ToolChip(tr("🕺 رقص کف", "🕺 Foam dance"), modifier = Modifier.weight(1f)) { vm.washDance() }
+                ToolChip(tr("😆 قلقلک", "😆 Tickle"), modifier = Modifier.weight(1f)) { vm.washTickle() }
             }
-            ToolChip(tr("✨ تمیز شد!", "✨ All clean!"), Gold, modifier = Modifier.fillMaxWidth()) { vm.washDone() }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                ToolChip(tr("🥰 ناز کردن", "🥰 Pet"), modifier = Modifier.weight(1f)) { vm.washPet() }
+                ToolChip(tr("🙇 تعظیم", "🙇 Bow"), modifier = Modifier.weight(1f)) { vm.washBow() }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                ToolChip(tr("🫁 نفس عمیق (باد لاستیک)", "🫁 Deep breath (tyre air)"), modifier = Modifier.weight(1f)) { vm.washBreathe() }
+                ToolChip(tr("🌊 غرق شدن", "🌊 Drowning"), modifier = Modifier.weight(1f)) { vm.washDunk() }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                ToolChip(tr("💨 خشک کردن", "💨 Dry shake"), modifier = Modifier.weight(1f)) { vm.washDry() }
+                ToolChip(tr("✨ تمیز شد!", "✨ All clean!"), Gold, modifier = Modifier.weight(1f)) { vm.washDone() }
+            }
             ToolChip(tr("خروج از حالت شستشو", "Leave wash mode"), Steel, modifier = Modifier.fillMaxWidth()) { onClose() }
         }
     }
+}
+
+// کارت صفحه‌ی اصلی: ورود به حالت شستشو + عینک آفتابی
+@Composable
+fun WashEntryCard(vm: MainViewModel) {
+    val en = vm.lang == "en"
+    val shape = RoundedCornerShape(20.dp)
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(vm.washOn) { if (!vm.washOn) open = false }
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(Surface2).border(1.dp, Hair, shape).padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        ToolChip(if (en) "🧽 Wash mode" else "🧽 حالت شستشو", Gold, modifier = Modifier.weight(1f)) { if (vm.washStart()) open = true }
+        ToolChip(if (en) "😎 Shades" else "😎 عینک بزن", modifier = Modifier.weight(1f)) { vm.showShades() }
+    }
+    if (open) WashDialog(vm) { open = false; vm.washStop() }
 }

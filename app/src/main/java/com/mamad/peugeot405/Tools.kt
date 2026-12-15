@@ -72,6 +72,35 @@ val MACROS = listOf(
 class ToolsStore(private val ctx: Context) {
     private val p = ctx.getSharedPreferences("tools", Context.MODE_PRIVATE)
 
+    // ---- رفاقت (v5.9): از اولین باری که برنامه باز شده روزها شمرده میشه ----
+    private fun today(): Long {
+        val c = java.util.Calendar.getInstance()
+        return (c.timeInMillis + c.timeZone.getOffset(c.timeInMillis)) / 86400000L
+    }
+    private val firstDay: Long = p.getLong("firstDay", 0L).let {
+        if (it != 0L) it else today().also { d -> p.edit().putLong("firstDay", d).apply() }
+    }
+    fun friendDays(): Int = (today() - firstDay + 1).toInt()
+
+    private fun fa(n: Int): String = n.toString().map { '۰' + (it - '0') }.joinToString("")
+
+    // پیام امروز (متن ، آیا سالگرد/تولده) ؛ یا null اگه امروز پیامی نیست یا قبلا نشون داده شده
+    fun friendNote(): Pair<String, Boolean>? {
+        if (p.getLong("friendShown", 0L) == today()) return null
+        val d = friendDays()
+        if (d > 1 && (d - 1) % 365 == 0) return "تولدم مبارک! یه سال بزرگ‌تر شدم" to true
+        val text = when (d) {
+            1 -> "امروز اولین روز رفاقتمونه!"
+            7 -> "یه هفته‌ست رفیقیم!"
+            30 -> "یه ماهه رفیقیم ، دمت گرم"
+            100 -> "صد روز رفاقت! تبریک رفیق!"
+            50, 150, 200, 250, 300, 500 -> "${fa(d)} روزه که رفیقیم"
+            else -> return null
+        }
+        return text to false
+    }
+    fun friendMarkShown() { p.edit().putLong("friendShown", today()).apply() }
+
     var presetTick by mutableStateOf(0); private set
     var chargeAlert by mutableStateOf(p.getBoolean("chgAlert", false)); private set
     var alertLevel by mutableStateOf(p.getInt("chgLevel", 20)); private set
@@ -162,6 +191,14 @@ fun ToolsCard(vm: MainViewModel) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(tr("ابزارها", "Tools"), color = Silver, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+
+        // ---- شناسنامه‌ی رفیق ----
+        Text(
+            tr("🤝 «شبح» · پژو ۴۰۵ GLX · اولین ماکت ساخته‌ی دست ممد · رفاقت: ${tools.friendDays()} روز",
+                "🤝 \"Shabah\" · Peugeot 405 GLX · my first build · friends for ${tools.friendDays()} days"),
+            color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Medium
+        )
+        ToolChip(tr("😎 عینک بزن و خودنمایی کن", "😎 Put on shades & show off"), modifier = Modifier.fillMaxWidth()) { vm.showShades() }
 
         // ---- حالت شستشو ----
         var washOpen by androidx.compose.runtime.remember { mutableStateOf(false) }

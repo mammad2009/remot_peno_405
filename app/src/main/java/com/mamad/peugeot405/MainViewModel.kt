@@ -82,6 +82,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // v5.9: اگه خودت قطع نکردی و اتصال پرید ، برنامه خودش چند بار دوباره وصل میشه
     var pingMs by mutableStateOf(-1); private set            // تاخیر رفت‌وبرگشت تا ماکت (میلی‌ثانیه) ؛ -1 = نامعلوم
     private var pingSentAt = 0L
+    private var lastShades = -10 * 60 * 1000L
 
     // ---- ابزارها (v5.9): ماکرو ، پریست سروو ، یادآور شارژ ----
     val tools = ToolsStore(app)
@@ -187,20 +188,82 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         washLaunch { washSay(WASH_DONE.first()) }
     }
 
+    private fun slow(dir: Char, ms: Int) = sendQuiet("#SLOW:$dir,$ms\n")
+    private fun slowStop() = sendQuiet("#SLOW:S\n")
+
     fun washDunk() = washLaunch {
         for ((l, wait) in WASH_DUNK) { washSay(l); delay(wait) }
     }
 
-    // خشک کردن: چند بار تکون خوردن (جهت وسط راه عوض میشه) ، جمله‌ها لرزشی
+    // خشک کردن: فن روشن + چند بار تکون خوردن (جهت وسط راه عوض میشه)
     fun washDry() = washLaunch {
-        washSay(WashLine("خشکم کن!", 21)); delay(1800)
+        washSay(WashLine("فن رادیاتور روشن!", 7)); delay(1800)
         washSay(WashLine("لرز لرز لرز", 30))
-        repeat(4) {
-            sendQuiet("#SLOW:U,15\n"); delay(650)
-            sendQuiet("#SLOW:D,15\n"); delay(650)
+        repeat(4) { slow('U', 15); delay(650); slow('D', 15); delay(650) }
+        slowStop()
+        washSay(WashLine("خشک شدم ، برق میزنم", 29))
+    }
+
+    // رقص کف: سه بار بالا پایین تند و شاد
+    fun washDance() = washLaunch {
+        washSay(WashLine("رقص کف شروع شد!", 9)); delay(1500)
+        repeat(3) { slow('U', 18); delay(420); slow('D', 18); delay(420) }
+        slowStop()
+        washSay(WashLine("خسته شدم ، دینامم تموم", 25)); delay(2500)
+    }
+
+    // قلقلک: لرزش‌های ریز و سریع
+    fun washTickle() = washLaunch {
+        washSay(WashLine("هی هی ، قلقلکم نده!", 25)); delay(1200)
+        repeat(6) { slow('U', 12); delay(200); slow('D', 12); delay(200) }
+        slowStop()
+        washSay(WashLine("وای کمک‌فنرام قلقلکیه", 25)); delay(2600)
+        washSay(WashLine("بسه دیگه ، ای شیطون", 20)); delay(2000)
+    }
+
+    // ناز: آروم میشینه (مثل تکیه دادن به دست) ، خرخر موتور ، بعد برمیگرده
+    fun washPet() = washLaunch {
+        washSay(WashLine("موتورم خرخر میکنه", 28))
+        slow('D', 70); delay(1700); slowStop()
+        delay(1800); washSay(WashLine("دور آرام ۸۰۰ ، خرخر", 31)); delay(3200)
+        washSay(WashLine("رفیق ، تو بهترینی", 28)); delay(2800)
+        slow('U', 70); delay(1700); slowStop()
+    }
+
+    // تعظیم
+    fun washBow() = washLaunch {
+        washSay(WashLine("با اجازه ، تعظیم", 20))
+        slow('D', 25); delay(900); slowStop(); delay(1000)
+        slow('U', 25); delay(1100); slowStop()
+        washSay(WashLine("بنده در خدمتم", 20)); delay(2200)
+    }
+
+    // نفس عمیق: مثل باد کردن لاستیک
+    fun washBreathe() = washLaunch {
+        washSay(WashLine("نفس عمیق ، پمپ باد", 33))
+        repeat(2) { slow('U', 60); delay(1500); slow('D', 60); delay(1500) }
+        slowStop()
+        washSay(WashLine("فشار باد ۳۲ پوند ، عالی", 7)); delay(2600)
+        washSay(WashLine("آخیش ، شل شدم", 31)); delay(2000)
+    }
+
+    // عینک آفتابی (صحنه‌ی ماکت v37 ؛ تو حالت شستشو کار نمیکنه)
+    fun showShades() {
+        if (!connected) { setStatus(St.NEED_CONNECT); return }
+        sendQuiet("#CINE:7\n")
+    }
+
+    // ---- رفاقت: شمارش روزها ، پیام نقاط عطف و تولد ----
+    private fun friendHello() {
+        viewModelScope.launch {
+            delay(15000)                                       // بعد از انیمیشن باز شدن قفل و صحنه‌های استارت/صبح
+            val n = tools.friendNote() ?: return@launch
+            if (connected && locked == false && !washOn) {
+                sendQuiet("#SAY:${n.first}\n")
+                tools.friendMarkShown()
+                if (n.second) { delay(3500); sendQuiet("#CINE:0\n") }     // سالگرد = صحنه‌ی تولد
+            }
         }
-        sendQuiet("#SLOW:S\n")
-        washSay(WashLine("خشک شدم!", 7))
     }
 
     // پریست سرووها فقط روی گوشی ذخیره میشه ؛ رم ماکت مصرف نمیشه
@@ -477,6 +540,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (t.isEmpty()) return
         if (!connected) { setStatus(St.NEED_CONNECT); return }
         outbox.trySend("#SAY:" + t + "\n")
+        if (!washOn && listOf("خوشگل", "قشنگ", "خفن", "باحال", "جذاب", "تیپ", "عینک", "ماشین").any { t.contains(it) } &&
+            SystemClock.elapsedRealtime() - lastShades > 10 * 60 * 1000L) {
+            lastShades = SystemClock.elapsedRealtime()                // تعریف شنید ← عینک میزنه و خودنمایی میکنه
+            viewModelScope.launch { delay(4500); sendQuiet("#CINE:7\n") }
+        }
         chatLog.add(t)
         if (chatLog.size > 30) chatLog.removeAt(0)
     }
@@ -551,6 +619,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun remoteUnlock() {
         send(cmdFor("UNLOCK")?.command ?: "U")
         if (connected) locked = false
+        if (connected) friendHello()
     }
 
     // ---------------- حالت کارخانه ----------------

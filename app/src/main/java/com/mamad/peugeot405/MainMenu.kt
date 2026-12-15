@@ -209,8 +209,24 @@ fun Header(vm: MainViewModel, onConnect: () -> Unit, onRemote: () -> Unit) {
                 Spacer(Modifier.width(10.dp))
                 BatteryChip(b)
             }
+            if (vm.connected) {
+                Spacer(Modifier.width(10.dp))
+                PingChip(vm.pingMs)
+            }
         }
     }
+}
+
+// تاخیر اتصال تا ماکت (ping) ؛ کنار درصد باتری
+@Composable
+fun PingChip(ms: Int) {
+    val col = when {
+        ms < 0 -> Steel
+        ms < 80 -> Ok
+        ms < 250 -> Gold
+        else -> Danger
+    }
+    Text("📶 " + (if (ms < 0) "…" else "${ms}ms"), fontSize = 11.sp, color = col, fontWeight = FontWeight.SemiBold)
 }
 
 // آیکون و درصد باتری ماکت (وقتی ESP درصد بفرستد)
@@ -255,6 +271,7 @@ fun ControlScreen(vm: MainViewModel) {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { ModeSwitch(vm) }
+            item { WashEntryCard(vm) }          // v5.9: حالت شستشو + عینک تو صفحه‌ی اصلی
             item { HeroDial({ vm.sim.dispF }, { vm.sim.dispB }, pctF, pctB, vm.sim.maybachOn) }
             if (gameOn) {
                 // حالت بازی: کابین «i-Cockpit 405» جای دکمه‌های پنوماتیک میاد
