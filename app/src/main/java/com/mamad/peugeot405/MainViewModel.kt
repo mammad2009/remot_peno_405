@@ -248,6 +248,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // عینک آفتابی (صحنه‌ی ماکت v37 ؛ تو حالت شستشو کار نمیکنه)
+    fun setQuiet(on: Boolean) {
+        tools.updateQuiet(on)
+        sendQuiet("#QUIET:${if (on) 1 else 0}\n")
+    }
+
     fun showShades() {
         if (!connected) { setStatus(St.NEED_CONNECT); return }
         sendQuiet("#CINE:7\n")
@@ -337,6 +342,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         info = emptyMap()
         pingMs = -1
         if (washOn) { washOn = false; washJob?.cancel() }
+        lightDemoJob?.cancel()
         macroJob?.cancel()
         setStatus(why)
         bt.disconnect()
@@ -413,6 +419,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 brain.savedScore()?.let { outbox.trySend("#SCORE:$it\n") }   // ماکت امتیازها و رابطه رو «یادش میاد»
                 outbox.trySend("#HAB:" + brain.habLine() + "\n")            // عادت اومدن (ساعت‌های اتصال)
                 outbox.trySend("#BR:1\n")                   // گزارش‌های مغز (ST: S: V: AC:) رو بفرست
+                outbox.trySend("#QUIET:${if (tools.quiet) 1 else 0}\n")
                 outbox.trySend("#DIAG\n")                   // دلیل آخرین ریست ماکت + حافظه (تشخیص ریست‌های ناخواسته)
             }
             .onFailure {
@@ -681,6 +688,45 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             sendLine("LFX:$fx")
             if (connected) { turnMode = 5; lightFx = fx }
         }
+    }
+
+    // ---- نمایش همه‌ی حالت‌های چراغ پشت‌سرهم (چرخه) ----
+    var lightDemoOn by mutableStateOf(false); private set
+    var lightDemoName by mutableStateOf(""); private set
+    var lightDemoSec by mutableStateOf(5); private set
+    private var lightDemoJob: Job? = null
+
+    fun changeLightDemoSec(sec: Int) { lightDemoSec = sec.coerceIn(2, 12) }
+
+    fun lightDemoStart() {
+        if (!connected) { setStatus(St.NEED_CONNECT); return }
+        lightDemoJob?.cancel()
+        lightDemoOn = true
+        lightDemoJob = viewModelScope.launch {
+            try {
+                // پلیسی ، استروب ، موج ، نوبتی ، سریع ، ضربان قلب ، عربی (و بعد از اول)
+                val steps = listOf("👮 پلیسی" to 1, "⚡ استروب" to 2, "🌊 موج" to 3, "🔀 نوبتی" to -1,
+                    "🏁 سریع" to 5, "💓 ضربان قلب" to 4, "🚨 عربی" to 0)
+                while (lightDemoOn && connected) {
+                    for ((name, fx) in steps) {
+                        if (!lightDemoOn || !connected) break
+                        lightDemoName = name
+                        if (fx < 0) { sendQuiet("i"); turnMode = 4 } else { sendLine("LFX:$fx"); turnMode = 5; lightFx = fx }   // نوبتی = i
+                        delay(lightDemoSec * 1000L)
+                        if (fx < 0) { sendQuiet("j") }
+                    }
+                }
+            } finally {
+                lightDemoOn = false
+                lightDemoName = ""
+            }
+        }
+    }
+
+    fun lightDemoStop() {
+        lightDemoOn = false
+        lightDemoJob?.cancel()
+        if (connected) { sendLine("LOFF"); lightSmall = false; lightHigh = false; lightRear = false; turnMode = 0 }
     }
 
     fun lightsOff() {

@@ -161,6 +161,7 @@ class VoiceCmd(
     private var pausedUntil = 0L
     private var fails = 0
     private var useOnDevice = Build.VERSION.SDK_INT >= 33
+    private var once = false                                  // «یک فرمان»: بعد از یه جمله خودش خاموش میشه (میکروفون دائم قطع و وصل نمیشه)
     private var lastCmd = ""
     private var lastCmdAt = 0L
 
@@ -197,6 +198,7 @@ class VoiceCmd(
         fails = 0
         err = ""
         onCmd(cmd, said)
+        if (once) h.post { stop() }
     }
 
     private fun matchAll(list: List<String>?): Boolean {
@@ -210,11 +212,12 @@ class VoiceCmd(
     }
 
     // ---------- کنترل ----------
-    fun start() {
+    fun start(single: Boolean = false) {
         if (on) return
         if (!SpeechRecognizer.isRecognitionAvailable(ctx)) { err = "NA"; return }
         err = ""
         fails = 0
+        once = single
         on = true
         muteBeeps(true)
         listen()
@@ -222,6 +225,7 @@ class VoiceCmd(
 
     fun stop() {
         on = false
+        once = false
         listening = false
         h.removeCallbacksAndMessages(null)
         destroyRecognizer()
@@ -292,7 +296,7 @@ class VoiceCmd(
                 if (matchAll(l)) {                           // فرمان همین‌جا فهمیده شد: جلسه رو ببند و سریع دوباره گوش بده
                     listening = false
                     runCatching { sr?.cancel() }
-                    again(500)
+                    if (on) again(500)
                 }
             }
             override fun onResults(results: Bundle?) {
@@ -300,13 +304,14 @@ class VoiceCmd(
                 val l = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 if (!matchAll(l)) l?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { onHeard(it) }   // شنیدم ولی فرمان نبود (کاربر ببینه کار میکنه)
                 fails = 0
+                if (once) { stop(); return }
                 again(200)
             }
             override fun onError(error: Int) {
                 listening = false
                 when (error) {
                     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> { err = "PERM"; stop() }
-                    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> { fails = 0; again(150) }   // کسی حرف نزد = عادی
+                    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> { fails = 0; if (once) stop() else again(150) }   // کسی حرف نزد = عادی
                     12, 13 -> {                                                                                     // زبان فارسی روی این recognizer نیست
                         if (useOnDevice) { useOnDevice = false; destroyRecognizer(); again(300) }
                         else { err = "LANG"; stop() }

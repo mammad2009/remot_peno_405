@@ -265,7 +265,7 @@ object FaStrings : Strings() {
     override val stIdle = "متصل نیست"
     override val stConnecting = "در حال اتصال..."
     override val stSendFailed = "ارسال ناموفق بود، اتصال قطع شد"
-    override val stNeedConnect = "اول به HC-05 وصل شو"
+    override val stNeedConnect = "اول به وای‌فای ماکت وصل شو"
     override fun stConnected(name: String) = "متصل به $name"
     override fun stFailed(reason: String) = "اتصال ناموفق: $reason"
 
@@ -436,7 +436,7 @@ object EnStrings : Strings() {
     override val stIdle = "Not connected"
     override val stConnecting = "Connecting..."
     override val stSendFailed = "Send failed, connection lost"
-    override val stNeedConnect = "Connect to the HC-05 first"
+    override val stNeedConnect = "Connect to the car's Wi-Fi first"
     override fun stConnected(name: String) = "Connected to $name"
     override fun stFailed(reason: String) = "Connection failed: $reason"
 

@@ -121,6 +121,31 @@ fun LightsScreen(vm: MainViewModel) {
             }
         }
 
+        // ---- نمایش همه‌ی حالت‌ها پشت‌سرهم ----
+        LightSection(if (S.lang == "en") "Demo loop" else "نمایش چرخشی", "DEMO", Gold) {
+            Text(
+                if (S.lang == "en") "Runs Police, Strobe, Wave, Alternating, Fast, Heartbeat and Arabic one after another, in a loop."
+                else "پلیسی ، استروب ، موج ، نوبتی ، سریع ، ضربان قلب و عربی رو پشت‌سرهم و تو یه حلقه نشون میده.",
+                color = Steel, fontSize = 12.sp
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (sec in listOf(3, 5, 8)) {
+                    PillButton(
+                        label = (if (S.lang == "en") "${sec}s each" else "هر کدوم ${sec} ثانیه"),
+                        accent = Gold, filled = vm.lightDemoSec == sec, enabled = true,
+                        modifier = Modifier.weight(1f), height = 42.dp, onClick = { vm.changeLightDemoSec(sec) }
+                    )
+                }
+            }
+            PillButton(
+                label = if (vm.lightDemoOn) (if (S.lang == "en") "⏹ Stop demo  (${vm.lightDemoName})" else "⏹ توقف نمایش  (${vm.lightDemoName})")
+                else (if (S.lang == "en") "▶ Show all light modes" else "▶ نمایش همه‌ی حالت‌های چراغ"),
+                accent = Gold, filled = true, enabled = true,
+                modifier = Modifier.fillMaxWidth(), height = 54.dp,
+                onClick = { if (vm.lightDemoOn) vm.lightDemoStop() else vm.lightDemoStart() }
+            )
+        }
+
         PillButton(
             label = S.allOff, accent = Danger, filled = false, enabled = true,
             modifier = Modifier.fillMaxWidth(), height = 54.dp, onClick = { vm.lightsOff() }

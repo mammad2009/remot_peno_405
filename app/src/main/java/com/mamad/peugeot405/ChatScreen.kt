@@ -89,7 +89,8 @@ private fun BrainCard(vm: MainViewModel) {
     val en = S.lang == "en"
     fun tr(fa: String, e: String) = if (en) e else fa
     val a = vm.brain.st
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) vm.voiceCmd.start() }
+    var wantOnce by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) vm.voiceCmd.start(wantOnce) }
     val ctx = LocalContext.current
     ChatCard {
         Text(tr("مغز ماکت", "Car brain"), color = Silver, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -132,6 +133,16 @@ private fun BrainCard(vm: MainViewModel) {
                 if (vm.voiceCmd.on) vm.voiceCmd.stop()
                 else if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) ==
                     android.content.pm.PackageManager.PERMISSION_GRANTED) vm.voiceCmd.start()
+                else { wantOnce = false; launcher.launch(android.Manifest.permission.RECORD_AUDIO) }
+            }
+        )
+        PillButton(
+            tr("🎤 فقط یک فرمان (بزن ، یه جمله بگو ، خودش خاموش میشه)", "🎤 One command only (tap, say a phrase, it turns itself off)"),
+            Gold, false, !vm.voiceCmd.on, Modifier.fillMaxWidth(), 46.dp,
+            onClick = {
+                wantOnce = true
+                if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED) vm.voiceCmd.start(true)
                 else launcher.launch(android.Manifest.permission.RECORD_AUDIO)
             }
         )
@@ -188,8 +199,8 @@ fun ChatScreen(vm: MainViewModel) {
             Text(tr("چت با ماکت", "Chat with the car"), color = Silver, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 tr(
-                    "هر متن فارسی که بنویسی روی نمایشگر ماکت نوشته می‌شود (تا حدود ۴۰ حرف ، روی دو خط).",
-                    "Persian text is drawn on the car's OLED (about 40 characters, two lines). Latin letters are not shown."
+                    "فارسی و انگلیسی (A-Z ، اعداد ، ! ? . , - ( )) روی نمایشگر ماکت نوشته می‌شود (تا حدود ۴۰ حرف). هر تکه‌ی انگلیسی از چپ به راست خونده می‌شود. نیاز به ماکت v37.",
+                    "Persian and English (A-Z, digits, ! ? . , - ( )) are drawn on the car's OLED (about 40 characters). Each English part reads left-to-right. Needs car firmware v37."
                 ),
                 color = Steel, fontSize = 11.5.sp, lineHeight = 16.sp
             )

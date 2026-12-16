@@ -53,7 +53,7 @@ class SketchSim {
     private val restF = 80
     private val restB = 84
 
-    /** دریافت یک کاراکتر (مثل بلوتوث) */
+    /** دریافت یک کاراکتر (مثل وای‌فای) */
     fun receive(c: Char) { queue.addLast(c) }
 
     // رفتن به یک ارتفاع مشخص (برای دکمه‌ی فابریک)

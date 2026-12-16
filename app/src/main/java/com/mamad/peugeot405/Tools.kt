@@ -101,6 +101,9 @@ class ToolsStore(private val ctx: Context) {
     }
     fun friendMarkShown() { p.edit().putLong("friendShown", today()).apply() }
 
+    var quiet by mutableStateOf(p.getBoolean("quiet", true)); private set      // سکوت شبانه ۱ تا ۷ صبح (پیش‌فرض روشن)
+    fun updateQuiet(on: Boolean) { quiet = on; p.edit().putBoolean("quiet", on).apply() }
+
     var presetTick by mutableStateOf(0); private set
     var chargeAlert by mutableStateOf(p.getBoolean("chgAlert", false)); private set
     var alertLevel by mutableStateOf(p.getInt("chgLevel", 20)); private set

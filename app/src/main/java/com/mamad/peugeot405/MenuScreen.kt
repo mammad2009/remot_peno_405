@@ -737,7 +737,9 @@ private fun EffectsPage(vm: MainViewModel, onBack: () -> Unit) {
                 Spacer(Modifier.width(10.dp))
                 Text(S.eLive, color = Steel, fontSize = 12.sp)
             }
-            val names = listOf(S.eEyes, S.eReact, S.eScenes, S.eTexts)
+            val en = S.lang == "en"
+            val names = listOf(S.eEyes, S.eReact, S.eScenes, S.eTexts,
+                if (en) "Movie scenes" else "صحنه‌های ویژه", if (en) "Car jokes" else "شوخی‌های ماشینی", if (en) "Brain lines" else "جمله‌های مغز")
             Column {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                     for (k in names.indices) {
@@ -750,9 +752,21 @@ private fun EffectsPage(vm: MainViewModel, onBack: () -> Unit) {
                 0 -> ItemGrid(POSES, 3, picked, Violet) { picked = it; vm.preview("POSE", it) }
                 1 -> ItemGrid(REACTIONS, 3, picked, Violet) { picked = it; vm.preview("MICRO", it) }
                 2 -> ItemGrid(SCENES, 2, picked, Violet) { picked = it; vm.preview("SCENE", it) }
-                else -> {
+                3 -> {
                     Text(S.eNote, color = Gold, fontSize = 11.sp, lineHeight = 16.sp)
                     TextList(TEXTS, picked, Violet) { picked = it; vm.preview("TEXT", it) }
+                }
+                4 -> {
+                    Text(if (en) "Full animated scenes (needs firmware v37). Each lasts about 6-7 seconds." else "صحنه‌های کامل و متحرک (نیاز به ماکت v37). هر کدوم حدود ۶ تا ۷ ثانیه طول میکشه.", color = Gold, fontSize = 11.sp, lineHeight = 16.sp)
+                    ItemGrid(CINE_SCENES, 2, picked, Violet) { picked = it; vm.preview("CINE", it) }
+                }
+                5 -> {
+                    Text(if (en) "The car's own mechanical jokes (same ones it tells now and then)." else "شوخی‌های ماشینی خود ماکت (همونایی که گاهی خودش میگه).", color = Gold, fontSize = 11.sp, lineHeight = 16.sp)
+                    TextList(CAR_JOKES, picked, Violet) { picked = it; vm.preview("BT", it) }
+                }
+                else -> {
+                    Text(if (en) "Other lines from the car's brain: greetings, moods, scenes, reactions." else "بقیه‌ی جمله‌های مغز ماکت: سلام و احوالپرسی ، حالت‌ها ، صحنه‌ها و واکنش‌ها.", color = Gold, fontSize = 11.sp, lineHeight = 16.sp)
+                    TextList(BRAIN_TEXTS, picked, Violet) { picked = it; vm.preview("BT", it) }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -982,6 +996,33 @@ private fun SystemPage(vm: MainViewModel, onBack: () -> Unit) {
                     )
                     InfoRow("F / R", if (ready) "${i["pf"]}° / ${i["pb"]}°" else "—")
                 }
+            }
+            // ---- شخصیت و اتصال (v5.9) ----
+            Section(Cyan) {
+                val en = S.lang == "en"
+                var washOpen by remember { mutableStateOf(false) }
+                androidx.compose.runtime.LaunchedEffect(vm.washOn) { if (!vm.washOn) washOpen = false }
+                Eyebrow("PERSONALITY & LINK", Cyan.copy(alpha = 0.85f))
+                Column {
+                    InfoRow(if (en) "Link (ping)" else "اتصال (ping)", if (vm.pingMs >= 0) "${vm.pingMs} ms" else "—")
+                    InfoRow(if (en) "Friends for" else "رفاقت", (if (en) "${vm.tools.friendDays()} days" else "${vm.tools.friendDays()} روز"))
+                    InfoRow(if (en) "Night quiet (1-7 am)" else "سکوت شبانه (۱ تا ۷ صبح)", if (vm.tools.quiet) (if (en) "on" else "روشن") else (if (en) "off" else "خاموش"))
+                }
+                if (vm.brain.diag.isNotEmpty()) Text(vm.brain.diag, color = Steel, fontSize = 11.sp, lineHeight = 16.sp)
+                PillButton(
+                    label = (if (en) "🌙 Night quiet: " else "🌙 سکوت شبانه: ") + (if (vm.tools.quiet) (if (en) "on" else "روشن") else (if (en) "off" else "خاموش")),
+                    accent = Cyan, filled = vm.tools.quiet, enabled = true,
+                    modifier = Modifier.fillMaxWidth(), height = 46.dp, onClick = { vm.setQuiet(!vm.tools.quiet) }
+                )
+                PillButton(
+                    label = if (en) "😎 Put on sunglasses" else "😎 عینک بزن", accent = Gold, filled = false, enabled = true,
+                    modifier = Modifier.fillMaxWidth(), height = 46.dp, onClick = { vm.showShades() }
+                )
+                PillButton(
+                    label = if (en) "🧽 Wash mode" else "🧽 حالت شستشو", accent = Gold, filled = false, enabled = true,
+                    modifier = Modifier.fillMaxWidth(), height = 46.dp, onClick = { if (vm.washStart()) washOpen = true }
+                )
+                if (washOpen) WashDialog(vm) { washOpen = false; vm.washStop() }
             }
             PillButton(
                 label = S.refresh, accent = Cyan, filled = false, enabled = true,
