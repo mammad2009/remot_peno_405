@@ -45,7 +45,7 @@ class WashMood(val fa: String, val en: String, val lines: List<WashLine>)
 
 val WASH_MOODS = listOf(
     WashMood("🫧 کف", "🫧 Foam", listOf(
-        WashLine("اوه کف!", Pz.WOW), WashLine("قلقلکم میاد", Pz.LAUGH), WashLine("شامپو بدنه؟ بوی گل میده", Pz.HAPPY),
+        WashLine("اوه کف!", Pz.WOW), WashLine("کف رفت تو سنسورها!", Pz.SCARED), WashLine("شامپو بدنه؟ بوی گل میده", Pz.HAPPY),
         WashLine("رنگ سفیدم برف شد", Pz.BIGHAPPY), WashLine("باربندم رو هم کف بزن", Pz.EXCITED),
         WashLine("رینگ‌هام رو بیشتر بشور", Pz.SMUG), WashLine("شیشه‌هام ، بدون خط لطفا", Pz.SUSPECT),
         WashLine("کف رو کاپوتم ، چه حس خوبی", Pz.LOVE), WashLine("واکس بعدش یادت نره", Pz.SMUG)
@@ -142,7 +142,7 @@ fun WashDialog(vm: MainViewModel, onClose: () -> Unit) {
             Text(tr("حرکت‌های بامزه (ماکت جک‌هاش رو حرکت میده)", "Cute moves (the car moves its suspension)"), color = Steel, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 ToolChip(tr("🕺 رقص کف", "🕺 Foam dance"), modifier = Modifier.weight(1f)) { vm.washDance() }
-                ToolChip(tr("😆 قلقلک", "😆 Tickle"), modifier = Modifier.weight(1f)) { vm.washTickle() }
+                ToolChip(tr("🔧 تست لرزش", "🔧 Vibration test"), modifier = Modifier.weight(1f)) { vm.washTickle() }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 ToolChip(tr("🥰 ناز کردن", "🥰 Pet"), modifier = Modifier.weight(1f)) { vm.washPet() }

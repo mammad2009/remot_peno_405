@@ -261,8 +261,9 @@ fun ControlScreen(vm: MainViewModel) {
     fun find(a: String): Cmd? = cmds.firstOrNull { it.action == a }
     val groups = cmds.filter { it.action == "NONE" }.groupBy { it.group }
     // درصد فقط وقتی عدد صحیحش عوض شود باعث ترکیب مجدد می‌شود
-    val pctF by remember { derivedStateOf { (((vm.sim.dispF - 80f) / 32f) * 100f).roundToInt().coerceIn(0, 100) } }
-    val pctB by remember { derivedStateOf { (((vm.sim.dispB - 84f) / 31f) * 100f).roundToInt().coerceIn(0, 100) } }
+    // v5.9: درصد واقعی سرووها (از زاویه‌ی واقعی ماکت) ؛ اگه هنوز نخونده شده از شبیه‌ساز
+    val pctF by remember { derivedStateOf { (vm.fracF() * 100f).roundToInt().coerceIn(0, 100) } }
+    val pctB by remember { derivedStateOf { (vm.fracB() * 100f).roundToInt().coerceIn(0, 100) } }
     val gameOn = vm.ctrlMode == 1
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
@@ -272,7 +273,7 @@ fun ControlScreen(vm: MainViewModel) {
         ) {
             item { ModeSwitch(vm) }
             item { WashEntryCard(vm) }          // v5.9: حالت شستشو + عینک تو صفحه‌ی اصلی
-            item { HeroDial({ vm.sim.dispF }, { vm.sim.dispB }, pctF, pctB, vm.sim.maybachOn) }
+            item { HeroDial({ 80f + 32f * vm.fracF() }, { 84f + 31f * vm.fracB() }, pctF, pctB, vm.sim.maybachOn) }
             if (gameOn) {
                 // حالت بازی: کابین «i-Cockpit 405» جای دکمه‌های پنوماتیک میاد
                 item(key = "game") { GamePanel(vm) }
@@ -281,7 +282,7 @@ fun ControlScreen(vm: MainViewModel) {
                     AxleConsole(
                         S.front, "FRONT", Cyan,
                         find("F_UP_S"), find("F_UP_F"), find("F_DN_S"), find("F_DN_F"),
-                        { (vm.sim.dispF - 80f) / 32f }, pctF,
+                        { vm.fracF() }, pctF,
                         vm::press, vm::press, vm::pressUp
                     )
                 }
@@ -289,7 +290,7 @@ fun ControlScreen(vm: MainViewModel) {
                     AxleConsole(
                         S.rear, "REAR", Violet,
                         find("R_UP_S"), find("R_UP_F"), find("R_DN_S"), find("R_DN_F"),
-                        { (vm.sim.dispB - 84f) / 31f }, pctB,
+                        { vm.fracB() }, pctB,
                         vm::press, vm::press, vm::pressUp
                     )
                 }

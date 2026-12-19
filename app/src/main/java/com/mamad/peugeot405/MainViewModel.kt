@@ -212,13 +212,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         washSay(WashLine("خسته شدم ، دینامم تموم", 25)); delay(2500)
     }
 
-    // قلقلک: لرزش‌های ریز و سریع
+    // تست لرزش: لرزش‌های ریز و سریع مثل تست کمک‌فنر
     fun washTickle() = washLaunch {
-        washSay(WashLine("هی هی ، قلقلکم نده!", 25)); delay(1200)
+        washSay(WashLine("تست لرزش بدنه شروع شد", 33)); delay(1800)
         repeat(6) { slow('U', 12); delay(200); slow('D', 12); delay(200) }
         slowStop()
-        washSay(WashLine("وای کمک‌فنرام قلقلکیه", 25)); delay(2600)
-        washSay(WashLine("بسه دیگه ، ای شیطون", 20)); delay(2000)
+        washSay(WashLine("کمک‌فنرها: واکنش عالی", 20)); delay(2600)
+        washSay(WashLine("تست تموم شد ، همه‌چی سالمه", 7)); delay(2000)
     }
 
     // ناز: آروم میشینه (مثل تکیه دادن به دست) ، خرخر موتور ، بعد برمیگرده
@@ -321,6 +321,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (connected) { pingSentAt = SystemClock.elapsedRealtime(); outbox.trySend("#PING\n") }
             }
         }
+        // موقعیت واقعی سرووها: هر ۳۵۰ میلی‌ثانیه (فقط وقتی وصل و جلوی چشمه)
+        viewModelScope.launch {
+            while (true) {
+                delay(350)
+                if (connected && foreground && !connecting) outbox.trySend("#GET\n")
+            }
+        }
         bt.onNetworkLost = { viewModelScope.launch { if (connected) lostConnection(St.IDLE) } }
         refreshNetwork()
     }
@@ -341,6 +348,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         ctrlMode = 0
         info = emptyMap()
         pingMs = -1
+        chgSeen = false
         if (washOn) { washOn = false; washJob?.cancel() }
         lightDemoJob?.cancel()
         macroJob?.cancel()
@@ -480,6 +488,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (line.startsWith("ST:")) { brain.onStatus(line); return }
         if (line.startsWith("HB:")) { brain.onHab(line); return }
         if (line.startsWith("DG:")) { brain.onDiag(line, lang == "en"); return }
+        if (line.startsWith("CH:")) {
+            val a = line.substring(3).split(',')
+            if (a.size >= 5) {
+                chgSeen = true
+                chgVolts = (a[0].toIntOrNull() ?: 0) / 100f
+                chgCharging = a[1] == "1"
+                chgStep = (a[2].toIntOrNull() ?: 0) / 100f
+                chgReading = a[3] == "1"
+                chgModeNow = a[4].toIntOrNull() ?: 2
+            }
+            return
+        }
         if (line.startsWith("S:")) {
             val txt = line.substring(2)
             voiceCmd.pauseFor(1200L + txt.length * 110L)          // ماکت داره حرف میزنه ؛ فرمان صوتی صدای خودش رو نشنوه
@@ -661,6 +681,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun requestInfo() {
         if (connected) outbox.trySend("#GET\n")
     }
+
+    // ---- زاویه‌ی واقعی سرووها (v5.9) : از ماکت خونده میشه ، نه از شبیه‌ساز ----
+    // ---- تشخیص شارژ (گزارش CH: از ماکت v37) ----
+    var chgSeen by mutableStateOf(false); private set
+    var chgVolts by mutableStateOf(0f); private set
+    var chgCharging by mutableStateOf(false); private set
+    var chgStep by mutableStateOf(0f); private set          // تغییر ولتاژ تو ۶ ثانیه‌ی اخیر
+    var chgReading by mutableStateOf(false); private set    // خوندن باتری روشنه؟
+    var chgModeNow by mutableStateOf(2); private set
+    fun changeChargeMode(m: Int) = sendLine("CHG:$m")
+
+    private fun realFrac(p: String, lo: String, hi: String): Float? {
+        val a = info[p] ?: return null
+        val l = info[lo] ?: return null
+        val h = info[hi] ?: return null
+        if (h <= l) return null
+        return ((a - l).toFloat() / (h - l)).coerceIn(0f, 1f)
+    }
+    fun fracF(): Float = realFrac("pf", "rf", "xf") ?: ((sim.dispF - 80f) / 32f).coerceIn(0f, 1f)
+    fun fracB(): Float = realFrac("pb", "rb", "xb") ?: ((sim.dispB - 84f) / 31f).coerceIn(0f, 1f)
+    val realServo: Boolean get() = connected && info.containsKey("pf") && info.containsKey("pb")
 
     // ---------------- چراغ‌ها ----------------
     fun setSmall(on: Boolean) { send(if (on) "3" else "4"); if (connected) lightSmall = on }

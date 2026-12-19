@@ -912,6 +912,28 @@ private fun BatteryPage(vm: MainViewModel, onBack: () -> Unit) {
                     Text(S.sRam, color = Steel, fontSize = 11.sp, lineHeight = 16.sp)
                 }
 
+                // ---- تشخیص شارژ (v5.9) ----
+                Section(Mint) {
+                    val en = S.lang == "en"
+                    Eyebrow("CHARGE DETECTION", Mint.copy(alpha = 0.85f))
+                    Column {
+                        InfoRow(if (en) "Battery reading" else "خوندن باتری", if (vm.chgSeen) (if (vm.chgReading) (if (en) "on" else "روشن") else (if (en) "OFF" else "خاموش")) else "—")
+                        InfoRow(if (en) "Pack voltage" else "ولتاژ پک", if (vm.chgSeen && vm.chgReading) String.format(java.util.Locale.US, "%.2f V", vm.chgVolts) else "—")
+                        InfoRow(if (en) "Change (last 6 s)" else "تغییر ۶ ثانیه‌ی اخیر", if (vm.chgSeen && vm.chgReading) String.format(java.util.Locale.US, "%+.2f V", vm.chgStep) else "—")
+                        InfoRow(if (en) "Charging detected" else "شارژ تشخیص داده شده؟", if (vm.chgSeen) (if (vm.chgCharging) (if (en) "YES" else "بله") else (if (en) "no" else "نه")) else "—")
+                    }
+                    Text(
+                        if (en) "Plug the charger in while watching «Change». If it jumps by about +0.15 V or more, detection works. If the voltage doesn't move at all, the car can't tell (check the A0 divider wiring, or the charger is too weak)."
+                        else "شارژر رو که میزنی به «تغییر ۶ ثانیه‌ی اخیر» نگاه کن. اگه حدود ۰٫۱۵+ ولت میپره یعنی تشخیص کار میکنه. اگه ولتاژ اصلا تکون نمیخوره ماکت نمیتونه بفهمه (سیم‌کشی مقسم A0 رو چک کن یا شارژر ضعیفه).",
+                        color = Steel, fontSize = 11.5.sp, lineHeight = 16.sp
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PillButton(if (en) "Auto" else "خودکار", Mint, vm.chgModeNow == 2, ready, Modifier.weight(1f), 44.dp, onClick = { vm.changeChargeMode(2) })
+                        PillButton(if (en) "Force ON" else "شارژه", Mint, vm.chgModeNow == 1, ready, Modifier.weight(1f), 44.dp, onClick = { vm.changeChargeMode(1) })
+                        PillButton(if (en) "Force OFF" else "شارژ نیست", Mint, vm.chgModeNow == 0, ready, Modifier.weight(1f), 44.dp, onClick = { vm.changeChargeMode(0) })
+                    }
+                }
+
                 // ---- شبیه‌سازی (برای دیدن افکت‌ها و الارم بدون باتری واقعی) ----
                 Section(Violet) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

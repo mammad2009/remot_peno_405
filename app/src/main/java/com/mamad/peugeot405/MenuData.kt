@@ -48,7 +48,7 @@ val TEXTS = listOf(
     Named(12, "💬", "منو یادت رفت؟", "Did you forget me?"), Named(13, "💬", "خسته‌ام... می‌خوابم", "I'm tired... going to sleep"),
     Named(14, "💬", "پلیس نیست؟ راه بیا!", "No cops? Let's go!"), Named(15, "💬", "من ۴۰۵ام، جانم!", "I'm a 405, baby!"),
     Named(16, "💬", "چی؟ من چطورم؟", "What? How am I?"), Named(17, "💬", "چیه داداش؟ هاا؟", "What's up bro? Huh?"),
-    Named(18, "💬", "عشقی ♥", "Lovely ♥"), Named(19, "💬", "هاهاها! خنده داشت!", "Hahaha! That was funny!"),
+    Named(18, "💬", "عشقی ♥", "Lovely ♥"), Named(19, "😄", "فقط خنده (بدون متن)", "Just a laugh (no text)"),
     Named(20, "💬", "خیابون خالیه بگازیم؟", "Street's empty, floor it?"), Named(21, "💬", "یه چایی نمی‌خوای؟", "Want some tea?"),
     Named(22, "💬", "پس گاز بده! ویییی!", "Then step on it! Weeee!"), Named(23, "💬", "ماشین پرواز کرد لامصب!", "The car just flew!"),
     Named(24, "💬", "عشق کردی!", "You enjoyed that!"), Named(25, "💬", "ویییییر...", "Weeeeer..."),
