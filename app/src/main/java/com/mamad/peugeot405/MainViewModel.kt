@@ -321,13 +321,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (connected) { pingSentAt = SystemClock.elapsedRealtime(); outbox.trySend("#PING\n") }
             }
         }
-        // موقعیت واقعی سرووها: هر ۳۵۰ میلی‌ثانیه (فقط وقتی وصل و جلوی چشمه)
-        viewModelScope.launch {
-            while (true) {
-                delay(350)
-                if (connected && foreground && !connecting) outbox.trySend("#GET\n")
-            }
-        }
         bt.onNetworkLost = { viewModelScope.launch { if (connected) lostConnection(St.IDLE) } }
         refreshNetwork()
     }
@@ -682,7 +675,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (connected) outbox.trySend("#GET\n")
     }
 
-    // ---- زاویه‌ی واقعی سرووها (v5.9) : از ماکت خونده میشه ، نه از شبیه‌ساز ----
     // ---- تشخیص شارژ (گزارش CH: از ماکت v37) ----
     var chgSeen by mutableStateOf(false); private set
     var chgVolts by mutableStateOf(0f); private set
@@ -692,16 +684,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var chgModeNow by mutableStateOf(2); private set
     fun changeChargeMode(m: Int) = sendLine("CHG:$m")
 
-    private fun realFrac(p: String, lo: String, hi: String): Float? {
-        val a = info[p] ?: return null
-        val l = info[lo] ?: return null
-        val h = info[hi] ?: return null
-        if (h <= l) return null
-        return ((a - l).toFloat() / (h - l)).coerceIn(0f, 1f)
-    }
-    fun fracF(): Float = realFrac("pf", "rf", "xf") ?: ((sim.dispF - 80f) / 32f).coerceIn(0f, 1f)
-    fun fracB(): Float = realFrac("pb", "rb", "xb") ?: ((sim.dispB - 84f) / 31f).coerceIn(0f, 1f)
-    val realServo: Boolean get() = connected && info.containsKey("pf") && info.containsKey("pb")
+    // ارتفاع جلو/عقب (۰..۱) از شبیه‌ساز برنامه (بدون پرسیدن از ماکت ← فرمان نگه‌داشتن دکمه قطع نمیشه)
+    fun fracF(): Float = ((sim.dispF - 80f) / 32f).coerceIn(0f, 1f)
+    fun fracB(): Float = ((sim.dispB - 84f) / 31f).coerceIn(0f, 1f)
 
     // ---------------- چراغ‌ها ----------------
     fun setSmall(on: Boolean) { send(if (on) "3" else "4"); if (connected) lightSmall = on }

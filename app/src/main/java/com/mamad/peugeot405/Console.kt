@@ -217,7 +217,6 @@ fun AxleConsole(
             Spacer(Modifier.width(8.dp))
             Text(tag, fontSize = 9.sp, letterSpacing = 3.sp, color = accent.copy(alpha = 0.8f))
             Spacer(Modifier.weight(1f))
-            Text("$percent%", fontSize = 20.sp, fontWeight = FontWeight.Light, color = Silver)
         }
         // ردیف کلیدها فیزیکی است: پایین چپ ، بالا راست
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -229,7 +228,6 @@ fun AxleConsole(
                 val km = Modifier.weight(1f).fillMaxHeight()
                 ConsoleKey(downFast, accent, false, true, onPress, onHoldStart, onHoldEnd, km)
                 ConsoleKey(downSlow, accent, false, false, onPress, onHoldStart, onHoldEnd, km)
-                HLevel(level, accent, Modifier.weight(1.5f).fillMaxHeight())
                 ConsoleKey(upSlow, accent, true, false, onPress, onHoldStart, onHoldEnd, km)
                 ConsoleKey(upFast, accent, true, true, onPress, onHoldStart, onHoldEnd, km)
             }

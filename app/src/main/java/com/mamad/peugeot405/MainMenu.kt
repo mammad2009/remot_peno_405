@@ -260,10 +260,6 @@ fun ControlScreen(vm: MainViewModel) {
     val cmds = vm.commands
     fun find(a: String): Cmd? = cmds.firstOrNull { it.action == a }
     val groups = cmds.filter { it.action == "NONE" }.groupBy { it.group }
-    // درصد فقط وقتی عدد صحیحش عوض شود باعث ترکیب مجدد می‌شود
-    // v5.9: درصد واقعی سرووها (از زاویه‌ی واقعی ماکت) ؛ اگه هنوز نخونده شده از شبیه‌ساز
-    val pctF by remember { derivedStateOf { (vm.fracF() * 100f).roundToInt().coerceIn(0, 100) } }
-    val pctB by remember { derivedStateOf { (vm.fracB() * 100f).roundToInt().coerceIn(0, 100) } }
     val gameOn = vm.ctrlMode == 1
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
@@ -273,7 +269,7 @@ fun ControlScreen(vm: MainViewModel) {
         ) {
             item { ModeSwitch(vm) }
             item { WashEntryCard(vm) }          // v5.9: حالت شستشو + عینک تو صفحه‌ی اصلی
-            item { HeroDial({ 80f + 32f * vm.fracF() }, { 84f + 31f * vm.fracB() }, pctF, pctB, vm.sim.maybachOn) }
+            item { Car405Hero(vm) }               // v5.9: خود ماکت (پژو ۴۰۵ با نمایشگر تو شیشه) جای نوار درصد
             if (gameOn) {
                 // حالت بازی: کابین «i-Cockpit 405» جای دکمه‌های پنوماتیک میاد
                 item(key = "game") { GamePanel(vm) }
@@ -282,7 +278,7 @@ fun ControlScreen(vm: MainViewModel) {
                     AxleConsole(
                         S.front, "FRONT", Cyan,
                         find("F_UP_S"), find("F_UP_F"), find("F_DN_S"), find("F_DN_F"),
-                        { vm.fracF() }, pctF,
+                        { vm.fracF() }, 0,
                         vm::press, vm::press, vm::pressUp
                     )
                 }
@@ -290,7 +286,7 @@ fun ControlScreen(vm: MainViewModel) {
                     AxleConsole(
                         S.rear, "REAR", Violet,
                         find("R_UP_S"), find("R_UP_F"), find("R_DN_S"), find("R_DN_F"),
-                        { vm.fracB() }, pctB,
+                        { vm.fracB() }, 0,
                         vm::press, vm::press, vm::pressUp
                     )
                 }
