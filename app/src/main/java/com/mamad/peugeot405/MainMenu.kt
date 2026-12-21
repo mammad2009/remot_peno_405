@@ -269,7 +269,7 @@ fun ControlScreen(vm: MainViewModel) {
         ) {
             item { ModeSwitch(vm) }
             item { WashEntryCard(vm) }          // v5.9: حالت شستشو + عینک تو صفحه‌ی اصلی
-            item { Car405Hero(vm) }               // v5.9: خود ماکت (پژو ۴۰۵ با نمایشگر تو شیشه) جای نوار درصد
+            item { LionHero(vm) }                 // v5.9: فقط شیر پژو (خلوت و شیک) ، بدون نوار و درصد
             if (gameOn) {
                 // حالت بازی: کابین «i-Cockpit 405» جای دکمه‌های پنوماتیک میاد
                 item(key = "game") { GamePanel(vm) }
