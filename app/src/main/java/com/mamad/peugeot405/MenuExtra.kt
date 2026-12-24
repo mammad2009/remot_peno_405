@@ -13,7 +13,9 @@ val CINE_SCENES = listOf(
     Named(4, "🔌", "شارژ", "Charging"),
     Named(5, "🏁", "استارت موتور", "Engine start"),
     Named(6, "😳", "سکسکه", "Hiccups"),
-    Named(7, "😎", "عینک آفتابی", "Sunglasses")
+    Named(7, "😎", "عینک آفتابی", "Sunglasses"),
+    Named(8, "😤", "قهر", "Sulk"),
+    Named(9, "📺", "گلیچ برق", "Power glitch")
 )
 
 val CAR_JOKES = listOf(

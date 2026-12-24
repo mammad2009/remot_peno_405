@@ -104,6 +104,24 @@ class ToolsStore(private val ctx: Context) {
     var quiet by mutableStateOf(p.getBoolean("quiet", true)); private set      // سکوت شبانه ۱ تا ۷ صبح (پیش‌فرض روشن)
     fun updateQuiet(on: Boolean) { quiet = on; p.edit().putBoolean("quiet", on).apply() }
 
+    // ---- خاموشی ماکت (v5.9): آخرین لحظه‌ای که ماکت دیده شد + لاگ ۱۰ خاموشی آخر ----
+    private var seenWrittenAt = 0L
+    fun touchSeen() {
+        val n = System.currentTimeMillis()
+        if (n - seenWrittenAt > 4000L) { seenWrittenAt = n; p.edit().putLong("lastSeen", n).apply() }
+    }
+    fun lastSeenMs(): Long = p.getLong("lastSeen", 0L)
+    val offLog = androidx.compose.runtime.mutableStateListOf<String>().apply {
+        (p.getString("offLog", "") ?: "").split('\n').filter { it.isNotBlank() }.forEach { add(it) }
+    }
+    fun addOffEvent(fromMs: Long, durMs: Long) {
+        val stamp = java.text.SimpleDateFormat("MM/dd HH:mm", java.util.Locale.US).format(java.util.Date(fromMs))
+        offLog.add(0, "$stamp · " + Away.duration(durMs))
+        while (offLog.size > 10) offLog.removeAt(offLog.size - 1)
+        p.edit().putString("offLog", offLog.joinToString("\n")).apply()
+    }
+    fun clearOffLog() { offLog.clear(); p.edit().putString("offLog", "").apply() }
+
     var presetTick by mutableStateOf(0); private set
     var chargeAlert by mutableStateOf(p.getBoolean("chgAlert", false)); private set
     var alertLevel by mutableStateOf(p.getInt("chgLevel", 20)); private set
@@ -279,6 +297,25 @@ fun ToolsCard(vm: MainViewModel) {
                 "A notification appears while the app is connected and the battery drops below the level (battery reading must be on in the car menu)."),
             color = Steel, fontSize = 11.sp
         )
+
+        // ---- خاموشی ماکت ----
+        Text(tr("خاموشی‌های ماکت (کی خاموش شد ← چقدر خاموش بود)", "Car power-offs (when it went off → how long)"), color = Steel, fontSize = 12.sp)
+        if (tools.offLog.isEmpty()) Text(tr("هنوز خاموشی‌ای ثبت نشده.", "No power-offs recorded yet."), color = Silver, fontSize = 11.5.sp)
+        else {
+            tools.offLog.forEach { Text("• $it", color = Silver, fontSize = 11.5.sp) }
+            ToolChip(tr("پاک کردن", "Clear"), Steel) { tools.clearOffLog() }
+        }
+        Text(tr("تست واکنش خاموشی (ماکت باید بازِ قفل باشه):", "Test the power-off reaction (car must be unlocked):"), color = Steel, fontSize = 11.5.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ToolChip(tr("۱۰ ثانیه", "10 s")) { vm.awayTest(10) }
+            ToolChip(tr("۳ دقیقه", "3 min")) { vm.awayTest(180) }
+            ToolChip(tr("۳۰ دقیقه", "30 min")) { vm.awayTest(1800) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ToolChip(tr("۳ ساعت", "3 h")) { vm.awayTest(3 * 3600L) }
+            ToolChip(tr("۲۰ ساعت", "20 h")) { vm.awayTest(20 * 3600L) }
+            ToolChip(tr("۳ روز", "3 days")) { vm.awayTest(3 * 86400L) }
+        }
 
         // ---- لاگ ریست ----
         val log = vm.brain.diagLog

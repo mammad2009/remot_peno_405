@@ -60,6 +60,7 @@ class BrainState(private val ctx: Context) {
     // خط DG: دلیل_ریست,کد_استثنا,epc1,heap_آزاد,بزرگ‌ترین_بلوک,پراکندگی,ثانیه_از_روشن_شدن,کمترین_heap
     // اگه ثانیه‌ی روشن‌بودن ماکت کمتر از چیزی باشه که از آخرین دیدارمون انتظار داشتیم یعنی وسطش ریست شده.
     var diag by mutableStateOf(p.getString("diagText", "") ?: ""); private set
+    var rebootedNow = false; private set                      // v5.9: ماکت از آخرین دیدار ریست/خاموش و روشن شده؟
 
     // لاگ ۱۰ ریست آخر (تاریخ ، دلیل ، چند دقیقه روشن بود)
     val diagLog = androidx.compose.runtime.mutableStateListOf<String>().apply {
@@ -83,6 +84,7 @@ class BrainState(private val ctx: Context) {
         val lastAt = p.getLong("dgAt", 0L)
         val lastUp = p.getLong("dgUp", -1L)
         val rebooted = lastAt > 0L && lastUp >= 0L && upS + 15L < lastUp + (now - lastAt) / 1000L
+        rebootedNow = rebooted
         var crashes = p.getInt("dgCrash", 0)
         var power = p.getInt("dgPower", 0)
         if (rebooted) {

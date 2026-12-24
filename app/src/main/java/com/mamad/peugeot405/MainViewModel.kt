@@ -83,6 +83,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var pingMs by mutableStateOf(-1); private set            // تاخیر رفت‌وبرگشت تا ماکت (میلی‌ثانیه) ؛ -1 = نامعلوم
     private var pingSentAt = 0L
     private var lastShades = -10 * 60 * 1000L
+    // ---- واکنش به خاموشی ماکت (v5.9) ----
+    private var seenBeforeConnect = 0L
+    private var pendingAway: Long? = null
+    private var awayJob: Job? = null
 
     // ---- ابزارها (v5.9): ماکرو ، پریست سروو ، یادآور شارژ ----
     val tools = ToolsStore(app)
@@ -259,9 +263,39 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---- رفاقت: شمارش روزها ، پیام نقاط عطف و تولد ----
+    // بعد از باز شدن قفل: مدت خاموشی رو به ماکت میگه و ماکت واکنش نشون میده
+    private fun awayHello() {
+        val off = pendingAway ?: return
+        pendingAway = null
+        awayJob?.cancel()
+        awayJob = viewModelScope.launch {
+            delay(24000)                                       // انیمیشن باز شدن قفل + صحنه‌های استارت/صبح تموم بشن
+            runAway(off)
+        }
+    }
+
+    private suspend fun runAway(off: Long) {
+        if (!connected || washOn) return
+        val plan = Away.plan(off)
+        plan.scene?.let { sendQuiet("#CINE:$it\n"); delay(if (it == 8) 7200L else 4000L) }
+        if (!connected || washOn) return
+        sendQuiet("#AS:${plan.line.pose},${plan.line.text}\n")
+        plan.follow?.let {
+            delay(9000)
+            if (connected && !washOn) sendQuiet("#AS:${it.pose},${it.text}\n")
+        }
+    }
+
+    // تست از کارت ابزارها: مثل این بود که ماکت «seconds» ثانیه خاموش بوده
+    fun awayTest(seconds: Long) {
+        if (!connected) { setStatus(St.NEED_CONNECT); return }
+        awayJob?.cancel()
+        awayJob = viewModelScope.launch { runAway(seconds * 1000L) }
+    }
+
     private fun friendHello() {
         viewModelScope.launch {
-            delay(15000)                                       // بعد از انیمیشن باز شدن قفل و صحنه‌های استارت/صبح
+            delay(40000)                                       // بعد از انیمیشن باز شدن قفل ، صحنه‌های استارت/صبح و واکنش خاموشی
             val n = tools.friendNote() ?: return@launch
             if (connected && locked == false && !washOn) {
                 sendQuiet("#SAY:${n.first}\n")
@@ -402,6 +436,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun doConnect(quiet: Boolean) {
         if (connecting) return
         connecting = true
+        seenBeforeConnect = tools.lastSeenMs()          // آخرین لحظه‌ای که ماکت رو دیده بودیم (قبل از این اتصال)
         setStatus(St.CONNECTING)
         bt.connect()
             .onSuccess {
@@ -470,6 +505,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun parseLine(line: String) {
+        tools.touchSeen()                                // هر خطی که از ماکت میاد = ماکت الان روشنه
         if (line == "PONG") {
             if (pingSentAt != 0L) {
                 val r = (SystemClock.elapsedRealtime() - pingSentAt).toInt()
@@ -480,7 +516,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (line.startsWith("ST:")) { brain.onStatus(line); return }
         if (line.startsWith("HB:")) { brain.onHab(line); return }
-        if (line.startsWith("DG:")) { brain.onDiag(line, lang == "en"); return }
+        if (line.startsWith("DG:")) {
+            brain.onDiag(line, lang == "en")
+            val up = line.removePrefix("DG:").split(',').getOrNull(6)?.trim()?.toLongOrNull()
+            if (brain.rebootedNow && up != null && seenBeforeConnect > 0L) {          // ماکت خاموش/روشن شده: از آخرین دیدار تا لحظه‌ی بوت
+                val offMs = (System.currentTimeMillis() - up * 1000L - seenBeforeConnect).coerceAtLeast(1000L)
+                tools.addOffEvent(seenBeforeConnect, offMs)
+                pendingAway = offMs
+                if (locked == false) awayHello()
+            }
+            return
+        }
         if (line.startsWith("CH:")) {
             val a = line.substring(3).split(',')
             if (a.size >= 5) {
@@ -639,7 +685,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun remoteUnlock() {
         send(cmdFor("UNLOCK")?.command ?: "U")
         if (connected) locked = false
-        if (connected) friendHello()
+        if (connected) { awayHello(); friendHello() }
     }
 
     // ---------------- حالت کارخانه ----------------
